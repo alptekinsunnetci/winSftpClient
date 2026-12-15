@@ -182,10 +182,10 @@ Tərcümələri `internal/i18n/catalog_de.go` faylına əlavə edin. `go test ./
 
 ## Lisenziya
 
-netio.winSftpClient [PolyForm Noncommercial License 1.0.0](LICENSE.md) lisenziyası ilə yayılır.
+netio.winSftpClient [Commons Clause şərti ilə Apache License 2.0](LICENSE) lisenziyası ilə yayılır.
 
-- Proqramı şəxsi, təhsil və digər qeyri-kommersiya məqsədləri üçün pulsuz istifadə edə və öz ehtiyaclarınıza uyğun dəyişdirə bilərsiniz.
-- Kommersiya məqsədli istifadə, məsələn, şirkət daxilində və ya ödənişli məhsul və ya xidmətin tərkibində istifadə, yazılı icazə tələb edir. Əlaqə: <https://alptekin.sunnetci.net>
+- Proqramı pulsuz istifadə edə, köçürə və dəyişdirə bilərsiniz; şirkət daxilində istifadə də buna daxildir.
+- Satış hüququ lisenziyaya daxil deyil. Proqramın özünü və ya dəyəri tamamilə və ya əsasən ondan gələn ödənişli məhsul və ya xidməti (ödənişli hostinq və dəstək daxil olmaqla) satmaq üçün müəllifin ayrıca icazəsi lazımdır. Əlaqə: <https://alptekin.sunnetci.net>
 
 Hüquqi qüvvəyə lisenziya mətni malikdir; bu xülasə yalnız rahatlıq üçündür. Proqramın istifadə etdiyi üçüncü tərəf kitabxanaları öz lisenziyalarına tabedir.
 

@@ -194,10 +194,10 @@ go run ./tools/i18n missing de
 
 ## Lisans
 
-netio.winSftpClient, [PolyForm Noncommercial License 1.0.0](LICENSE.md) ile lisanslanmıştır.
+netio.winSftpClient, [Commons Clause koşullu Apache License 2.0](LICENSE) ile lisanslanmıştır.
 
-- Kişisel, eğitim amaçlı ve diğer ticari olmayan amaçlarla ücretsiz kullanabilir, kendi ihtiyaçlarınıza göre değiştirebilirsiniz.
-- Ticari kullanım, örneğin bir şirket içinde ya da ücretli bir ürün veya hizmetin parçası olarak kullanım, yazılı izin gerektirir. İletişim: <https://alptekin.sunnetci.net>
+- Programı ücretsiz kullanabilir, kopyalayabilir ve değiştirebilirsiniz; şirket içinde kullanım da buna dahildir.
+- Satış hakkı lisansa dahil değildir. Yazılımın kendisini ya da değerini tamamen veya büyük ölçüde ondan alan ücretli bir ürün veya hizmeti (ücretli barındırma ve destek dahil) satmak için yazarın ayrıca izin vermesi gerekir. İletişim: <https://alptekin.sunnetci.net>
 
 Bağlayıcı olan lisans metnidir; bu özet yalnızca kolaylık içindir. Programın kullandığı üçüncü taraf kütüphaneler kendi lisanslarına tabidir.
 

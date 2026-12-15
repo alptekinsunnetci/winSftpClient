@@ -182,10 +182,10 @@ Tragen Sie die Übersetzungen in `internal/i18n/catalog_de.go` ein. `go test ./i
 
 ## Lizenz
 
-netio.winSftpClient steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+netio.winSftpClient steht unter der [Apache License 2.0 mit der Commons Clause](LICENSE).
 
-- Sie dürfen das Programm kostenlos für private Zwecke, für Bildungszwecke und für andere nicht kommerzielle Zwecke nutzen und an Ihre eigenen Bedürfnisse anpassen.
-- Für die kommerzielle Nutzung, etwa in einem Unternehmen oder als Teil eines kostenpflichtigen Produkts oder einer Dienstleistung, ist eine schriftliche Genehmigung erforderlich. Kontakt: <https://alptekin.sunnetci.net>
+- Sie dürfen das Programm kostenlos nutzen, kopieren und ändern, auch innerhalb eines Unternehmens.
+- Das Recht zum Verkauf ist nicht enthalten. Wer die Software selbst oder ein kostenpflichtiges Produkt bzw. eine kostenpflichtige Dienstleistung verkaufen möchte, deren Wert ganz oder überwiegend auf ihr beruht (einschließlich bezahltem Hosting oder Support), benötigt eine gesonderte Genehmigung des Autors. Kontakt: <https://alptekin.sunnetci.net>
 
 Verbindlich ist der Lizenztext; diese Zusammenfassung dient nur der Orientierung. Vom Programm verwendete Bibliotheken Dritter unterliegen ihren eigenen Lizenzen.
 
