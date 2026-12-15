@@ -180,6 +180,15 @@ Add the translations to `internal/i18n/catalog_de.go`. `go test ./internal/i18n`
 - FTP uses passive mode only. Data connections go to the address you connected to, not the one the server announces, which avoids NAT problems.
 - Deleting local files removes them permanently, not to the Recycle Bin. Every delete asks first.
 
+## License
+
+netio.winSftpClient is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+
+- You may use it free of charge for personal, educational and other noncommercial purposes, and change it to suit your own needs.
+- Commercial use, for example inside a company or as part of a paid product or service, requires written permission. Contact: <https://alptekin.sunnetci.net>
+
+The license text is binding; this summary is only for convenience. Third-party libraries used by the program keep their own licenses.
+
 ---
 
 © 2026 Alptekin Sünnetci · <https://alptekin.sunnetci.net>

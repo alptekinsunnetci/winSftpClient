@@ -180,6 +180,15 @@ Tragen Sie die Übersetzungen in `internal/i18n/catalog_de.go` ein. `go test ./i
 - FTP verwendet nur den passiven Modus. Datenverbindungen gehen an die Adresse, mit der Sie sich verbunden haben, nicht an die vom Server angekündigte; das vermeidet NAT-Probleme.
 - Lokale Dateien werden beim Löschen endgültig entfernt und nicht in den Papierkorb verschoben. Vor jedem Löschen wird nachgefragt.
 
+## Lizenz
+
+netio.winSftpClient steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+
+- Sie dürfen das Programm kostenlos für private Zwecke, für Bildungszwecke und für andere nicht kommerzielle Zwecke nutzen und an Ihre eigenen Bedürfnisse anpassen.
+- Für die kommerzielle Nutzung, etwa in einem Unternehmen oder als Teil eines kostenpflichtigen Produkts oder einer Dienstleistung, ist eine schriftliche Genehmigung erforderlich. Kontakt: <https://alptekin.sunnetci.net>
+
+Verbindlich ist der Lizenztext; diese Zusammenfassung dient nur der Orientierung. Vom Programm verwendete Bibliotheken Dritter unterliegen ihren eigenen Lizenzen.
+
 ---
 
 © 2026 Alptekin Sünnetci · <https://alptekin.sunnetci.net>

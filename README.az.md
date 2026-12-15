@@ -180,6 +180,15 @@ Tərcümələri `internal/i18n/catalog_de.go` faylına əlavə edin. `go test ./
 - FTP yalnız passiv rejimdə işləyir. Məlumat bağlantıları serverin elan etdiyi ünvana deyil, qoşulduğunuz ünvana açılır; bu, NAT problemlərinin qarşısını alır.
 - Yerli faylların silinməsi onları Zibil qutusuna köçürmür, birdəfəlik silir. Hər silmədən əvvəl təsdiq soruşulur.
 
+## Lisenziya
+
+netio.winSftpClient [PolyForm Noncommercial License 1.0.0](LICENSE.md) lisenziyası ilə yayılır.
+
+- Proqramı şəxsi, təhsil və digər qeyri-kommersiya məqsədləri üçün pulsuz istifadə edə və öz ehtiyaclarınıza uyğun dəyişdirə bilərsiniz.
+- Kommersiya məqsədli istifadə, məsələn, şirkət daxilində və ya ödənişli məhsul və ya xidmətin tərkibində istifadə, yazılı icazə tələb edir. Əlaqə: <https://alptekin.sunnetci.net>
+
+Hüquqi qüvvəyə lisenziya mətni malikdir; bu xülasə yalnız rahatlıq üçündür. Proqramın istifadə etdiyi üçüncü tərəf kitabxanaları öz lisenziyalarına tabedir.
+
 ---
 
 © 2026 Alptekin Sünnetci · <https://alptekin.sunnetci.net>

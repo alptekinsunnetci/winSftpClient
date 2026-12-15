@@ -192,6 +192,15 @@ go run ./tools/i18n missing de
 - FTP yalnızca pasif modda çalışır. Veri bağlantısı, sunucunun bildirdiği adrese değil bağlanılan adrese açılır; bu, NAT arkasındaki sunucularda sorun çıkmasını önler.
 - Yerel dosyaları silmek onları Geri Dönüşüm Kutusu'na taşımaz, kalıcı olarak siler. Her silmeden önce onay istenir.
 
+## Lisans
+
+netio.winSftpClient, [PolyForm Noncommercial License 1.0.0](LICENSE.md) ile lisanslanmıştır.
+
+- Kişisel, eğitim amaçlı ve diğer ticari olmayan amaçlarla ücretsiz kullanabilir, kendi ihtiyaçlarınıza göre değiştirebilirsiniz.
+- Ticari kullanım, örneğin bir şirket içinde ya da ücretli bir ürün veya hizmetin parçası olarak kullanım, yazılı izin gerektirir. İletişim: <https://alptekin.sunnetci.net>
+
+Bağlayıcı olan lisans metnidir; bu özet yalnızca kolaylık içindir. Programın kullandığı üçüncü taraf kütüphaneler kendi lisanslarına tabidir.
+
 ---
 
 © 2026 Alptekin Sünnetci · <https://alptekin.sunnetci.net>
