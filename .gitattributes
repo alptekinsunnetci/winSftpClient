@@ -1,0 +1,6 @@
+# Source files use LF; batch files need CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.syso binary
+*.ico binary
+*.png binary
