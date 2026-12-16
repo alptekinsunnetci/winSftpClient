@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/pkg/sftp"
+	"github.com/spf13/afero"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -24,7 +25,8 @@ const (
 )
 
 // SFTPServer is an in-process SSH server with the sftp subsystem, serving
-// a directory as its working directory.
+// a directory as its working directory, and a simulated shell (see Shell)
+// on the same directory.
 type SFTPServer struct {
 	Addr   string
 	Root   string
@@ -82,6 +84,9 @@ func (ts *SFTPServer) HostPort() (string, int) {
 	return splitAddr(ts.Addr)
 }
 
+// ShellHost is the host name the simulated shell of the test server shows.
+const ShellHost = "testhost"
+
 func (ts *SFTPServer) serve(nc net.Conn, cfg *ssh.ServerConfig) {
 	defer nc.Close()
 	_, chans, reqs, err := ssh.NewServerConn(nc, cfg)
@@ -89,6 +94,7 @@ func (ts *SFTPServer) serve(nc net.Conn, cfg *ssh.ServerConfig) {
 		return
 	}
 	go ssh.DiscardRequests(reqs)
+	shell := &Shell{FS: afero.NewBasePathFs(afero.NewOsFs(), ts.Root), User: User, Host: ShellHost, Home: "/"}
 	for nch := range chans {
 		if nch.ChannelType() != "session" {
 			nch.Reject(ssh.UnknownChannelType, "")
@@ -98,21 +104,20 @@ func (ts *SFTPServer) serve(nc net.Conn, cfg *ssh.ServerConfig) {
 		if err != nil {
 			return
 		}
-		go func() {
-			for req := range in {
-				req.Reply(req.Type == "subsystem" && len(req.Payload) > 4 && string(req.Payload[4:]) == "sftp", nil)
-			}
-		}()
-		srv, err := sftp.NewServer(ch, sftp.WithServerWorkingDirectory(ts.Root))
-		if err != nil {
-			return
-		}
-		srv.Serve()
-		if ts.KeepChannelOpen {
-			select {} // never answer the close
-		}
-		srv.Close()
+		go shell.ServeSession(ch, in, ts.serveSFTP)
 	}
+}
+
+func (ts *SFTPServer) serveSFTP(ch ssh.Channel) {
+	srv, err := sftp.NewServer(ch, sftp.WithServerWorkingDirectory(ts.Root))
+	if err != nil {
+		return
+	}
+	srv.Serve()
+	if ts.KeepChannelOpen {
+		select {} // never answer the close
+	}
+	srv.Close()
 }
 
 func splitAddr(addr string) (string, int) {

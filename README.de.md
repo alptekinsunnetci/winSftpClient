@@ -2,7 +2,7 @@
 
 [English](README.md) · [Türkçe](README.tr.md) · **Deutsch** · [Русский](README.ru.md) · [Azərbaycanca](README.az.md)
 
-Ein nativer Windows-Client für **SFTP, FTP und FTPS**. Er öffnet mehrere Server gleichzeitig in Registerkarten und bietet eine Übertragungswarteschlange, einen integrierten Editor für Textdateien auf dem Server und eine automatische Ordnersynchronisierung.
+Ein nativer Windows-Client für **SFTP, FTP und FTPS**, mit **SSH-Terminal**. Er öffnet mehrere Server gleichzeitig in Registerkarten und bietet eine Übertragungswarteschlange, einen integrierten Editor für Textdateien auf dem Server und eine automatische Ordnersynchronisierung.
 
 ![Hauptfenster](docs/images/main-de.png)
 
@@ -18,12 +18,14 @@ Version **1.1** · Windows 10/11, Windows Server 2016 oder neuer · eine einzige
   | FTP | 21 | Unverschlüsselt: Kennwort und Dateien werden im Klartext über das Netzwerk übertragen. |
   | FTPS, explizit (AUTH TLS) | 21 | Beginnt unverschlüsselt und wechselt dann zu TLS. |
   | FTPS, implizit | 990 | TLS von Anfang an. |
+  | SSH (Terminal) | 22 | Nur eine Shell in einem Konsolenfenster, keine Dateiübertragung. Kennwort oder privater OpenSSH-Schlüssel. |
 
 - **Mehrere Sitzungen gleichzeitig.** Jede Verbindung öffnet sich in einer eigenen Registerkarte mit eigener Übertragungswarteschlange, eigenen Synchronisierungsregeln und eigenem Protokoll. Derselbe Server kann in mehreren Registerkarten geöffnet sein.
 - **Dateimanager mit zwei Bereichen.** Links ist dieser Computer, rechts der Server. Sie können umbenennen, löschen, Ordner erstellen und Pfade kopieren. Unter SFTP ist außerdem `chmod` möglich.
 - **Übertragungswarteschlange.** Dateien und Ordner hoch- und herunterladen, mit Fortschritt, Geschwindigkeit und Restzeit. Aufträge lassen sich abbrechen oder wiederholen. Dateien, die am Ziel bereits mit gleicher Größe vorhanden sind, können übersprungen werden; das ist praktisch, um eine abgebrochene Ordnerübertragung fortzusetzen. Änderungszeiten bleiben erhalten. Aus dem Explorer gezogene Dateien werden hochgeladen.
 - **Remote-Editor.** Jede Textdatei auf dem Server bearbeiten und zurückspeichern: `.php`, `.asp`, `.aspx`, `.py`, `.go`, `.txt`, `.json`, `.xml`, `.config` und andere. Codierung und Zeilenenden bleiben erhalten. Siehe [Remote-Editor](#remote-editor).
 - **Automatische Ordnersynchronisierung.** Änderungen in einem Ordner auf diesem Computer werden sofort an einen Ordner auf dem Server gesendet. Siehe [Automatische Ordnersynchronisierung](#automatische-ordnersynchronisierung).
+- **SSH-Terminal.** Eine Shell auf dem Server in einem Konsolenfenster: als eigene Verbindung oder über die Schaltfläche **Terminal** einer SFTP-Verbindung, die deren Anmeldung mitbenutzt. Siehe [SSH-Terminal](#ssh-terminal).
 - **Automatische Wiederverbindung.** Bricht eine Verbindung ab, versucht das Programm es nach 2 s erneut und verdoppelt die Wartezeit jedes Mal, bis höchstens 1 min. Nach einem falschen Kennwort oder einem abgelehnten Schlüssel gibt es keinen neuen Versuch.
 - **Serverüberprüfung.** SSH-Hostschlüssel und nicht vertrauenswürdige FTPS-Zertifikate werden bei der ersten Verwendung bestätigt. Ändern sie sich später, erscheint eine Warnung, und die Standardantwort ist „Nein“.
 - **Geschützte Einstellungen.** Kennwörter werden mit DPAPI verschlüsselt. Ein optionales Hauptkennwort verschlüsselt die gesamte Verbindungsliste. Hostnamen in den Vertrauensdateien werden als Hash gespeichert. Siehe [Sicherheit](#sicherheit).
@@ -37,6 +39,10 @@ Version **1.1** · Windows 10/11, Windows Server 2016 oder neuer · eine einzige
 | ![Editor](docs/images/editor.png) | ![Synchronisierung](docs/images/sync.png) |
 | **Verbindungseinstellungen** | **Abfrage des Hauptkennworts** |
 | ![Verbindung](docs/images/connection.png) | ![Entsperren](docs/images/unlock.png) |
+
+**SSH-Terminal**: die Registerkarte einer SSH-Verbindung und eines ihrer Terminalfenster
+
+![SSH-Terminal](docs/images/terminal.png)
 
 Hauptfenster in anderen Sprachen: [English](docs/images/main-en.png) · [Türkçe](docs/images/main-tr.png) · [Русский](docs/images/main-ru.png) · [Azərbaycanca](docs/images/main-az.png)
 
@@ -58,6 +64,7 @@ Hauptfenster in anderen Sprachen: [English](docs/images/main-en.png) · [Türkç
 | Del | Löschen (in der Übertragungsliste: abbrechen) |
 | Ctrl+N | Neue Verbindung |
 | Ctrl+W | Registerkarte schließen |
+| Ctrl+T | Terminal für die aktive Verbindung öffnen |
 
 ## Remote-Editor
 
@@ -92,6 +99,13 @@ Beim Start vergleicht eine Regel zuerst die beiden Ordner und sendet, was auf de
 - Dateien, die ein anderes Programm gesperrt hat, werden gesendet, sobald sie freigegeben sind.
 - Ist der lokale Ordner scheinbar leer, der Serverordner aber nicht, wird nichts gelöscht. Das schützt den Server, wenn zum Beispiel ein Netzlaufwerk getrennt wurde. Eine vollständige Spiegelung kann nicht auf `/` oder den Basisordner zielen.
 
+## SSH-Terminal
+
+- **Zwei Wege.** Eine Verbindung vom Typ *SSH — Terminal (Befehlszeile)* öffnet gleich nach dem Verbinden eine Shell; sie hat keine Dateibereiche. Bei einer SFTP-Verbindung öffnet die Schaltfläche **Terminal** (oder *Verbindung > Terminal öffnen*, Ctrl+T) eine Shell über dieselbe SSH-Verbindung, ohne erneute Anmeldung. Eine Verbindung kann mehrere Terminals haben.
+- **Ein eigenes Konsolenfenster.** Jedes Terminal ist ein Windows-Konsolenfenster im VT-Modus (virtuelles Terminal). Farben, UTF-8-Text, Ctrl+C, die Pfeiltasten und Vollbildprogramme wie `nano`, `vim` und `htop` funktionieren, und der Server erfährt jede neue Fenstergröße. Kopieren und Einfügen funktionieren wie in jedem Konsolenfenster.
+- **Wenn die Shell endet**, nennt das Fenster den Grund: `exit`, den Exit-Code oder eine getrennte Verbindung. Die Eingabetaste öffnet eine neue Shell, Esc schließt das Fenster. Nach einem Verbindungsabbruch verbindet sich das Programm neu und öffnet im selben Fenster eine neue Shell.
+- **Schließen.** Wird ein Terminalfenster geschlossen, endet seine Shell. Wird die Registerkarte geschlossen, schließen sich nach einer Rückfrage auch ihre Terminalfenster. Die Registerkarte einer SSH-Verbindung listet ihre Terminals auf; ein Doppelklick holt das jeweilige Fenster in den Vordergrund.
+
 ## Sicherheit
 
 Die Einstellungen liegen in `%APPDATA%\netio.winSftpClient` (*Einstellungen > Einstellungsordner öffnen*). Einstellungen früherer Versionen (`%APPDATA%\winSftpClient`) werden beim ersten Start hierher kopiert.
@@ -104,6 +118,8 @@ Die Einstellungen liegen in `%APPDATA%\netio.winSftpClient` (*Einstellungen > Ei
 | Vertrauenswürdige SSH-Schlüssel und FTPS-Zertifikate (`known_hosts`, `known_certs`) | Hostnamen werden **als Hash** gespeichert, wie es OpenSSH mit `HashKnownHosts` tut. |
 
 *Einstellungen > Gespeicherte Kennwörter löschen* entfernt alle gespeicherten Kennwörter in einem Schritt. *Hilfe > Sicherheit und Datenschutz* fasst den aktuellen Zustand zusammen.
+
+Terminalfenster sind über anonyme Pipes mit dem Programm verbunden; sie öffnen weder einen Netzwerkport noch eine Named Pipe.
 
 Verbleibende Risiken: Schadsoftware, die unter Ihrem eigenen Windows-Konto läuft, kann alles entschlüsseln, was Sie entschlüsseln können, oder Ihre Tastatureingaben aufzeichnen. Einfaches FTP sendet das Kennwort unverschlüsselt; verwenden Sie besser SFTP oder FTPS. Ein vergessenes Hauptkennwort lässt sich nicht wiederherstellen. Das Programm kann die verschlüsselte Datei beiseitelegen und mit einer leeren Liste starten.
 
@@ -151,8 +167,9 @@ go test ./...
 ```text
 cmd/netio.winSftpClient/   Einstiegspunkt, Windows-Ressourcen (Manifest, Symbol, Version)
 internal/ui/               Desktop-Oberfläche (lxn/walk, natives Win32)
-internal/remote/           SFTP-/FTP-/FTPS-Dateisysteme, Prüfung von Hostschlüsseln und Zertifikaten
+internal/remote/           SFTP-/FTP-/FTPS-Dateisysteme, SSH-Shell, Prüfung von Hostschlüsseln und Zertifikaten
 internal/transfer/         Übertragungsaufträge und Warteschlange
+internal/termwin/          SSH-Terminalfenster (Konsole im VT-Modus, über Pipes mit dem Programm verbunden)
 internal/syncer/           automatische Ordnersynchronisierung (ReadDirectoryChangesW)
 internal/textenc/          Codierung und Zeilenenden für den Editor
 internal/config/           gespeicherte Verbindungen, DPAPI, Hauptkennwort, Einstellungen

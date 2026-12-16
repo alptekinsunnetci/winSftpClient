@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Azərbaycanca](README.az.md)
 
-A native Windows client for **SFTP, FTP and FTPS**. It opens several servers at once in tabs and has a transfer queue, a built-in editor for remote text files and automatic folder sync.
+A native Windows client for **SFTP, FTP and FTPS**, with an **SSH terminal**. It opens several servers at once in tabs and has a transfer queue, a built-in editor for remote text files and automatic folder sync.
 
 ![Main window](docs/images/main-en.png)
 
@@ -18,12 +18,14 @@ Version **1.1** · Windows 10/11, Windows Server 2016 or later · one `.exe`, wi
   | FTP | 21 | Not encrypted: the password and files cross the network in clear text. |
   | FTPS, explicit (AUTH TLS) | 21 | Starts in plain text, then switches to TLS. |
   | FTPS, implicit | 990 | TLS from the start. |
+  | SSH (terminal) | 22 | A shell only, in a console window; no file transfer. Password or OpenSSH private key. |
 
 - **Several sessions at once.** Each connection opens in its own tab, with its own transfer queue, sync rules and log. The same server can be open in more than one tab.
 - **Two-pane file manager.** This computer is on the left and the server on the right. You can rename, delete, create folders and copy paths. On SFTP you can also `chmod`.
 - **Transfer queue.** Upload and download files and folders, with progress, speed and time left. Jobs can be cancelled or retried. You can skip files that already exist with the same size, which is handy for resuming a folder transfer. Modification times are kept. Files dragged from Explorer are uploaded.
 - **Remote file editor.** Edit any text file on the server and save it back: `.php`, `.asp`, `.aspx`, `.py`, `.go`, `.txt`, `.json`, `.xml`, `.config` and others. Encodings and line endings are kept. See [Remote editor](#remote-editor).
 - **Automatic folder sync.** Changes in a folder on this computer are sent to a folder on the server as they happen. See [Automatic folder sync](#automatic-folder-sync).
+- **SSH terminal.** Open a shell on the server in a console window: as a connection of its own, or with the **Terminal** button of an SFTP connection, which reuses its login. See [SSH terminal](#ssh-terminal).
 - **Automatic reconnect.** If a connection drops, the app retries after 2 s, doubling the wait up to 1 min. It does not retry after a wrong password or a rejected key.
 - **Server verification.** SSH host keys and untrusted FTPS certificates are confirmed on first use. If they change later, you get a warning and the default answer is "No".
 - **Protected settings.** Passwords are encrypted with DPAPI. An optional master password encrypts the whole connection list. Host names in the trust files are hashed. See [Security](#security).
@@ -37,6 +39,10 @@ Version **1.1** · Windows 10/11, Windows Server 2016 or later · one `.exe`, wi
 | ![Editor](docs/images/editor.png) | ![Sync](docs/images/sync.png) |
 | **Connection settings** | **Master password prompt** |
 | ![Connection](docs/images/connection.png) | ![Unlock](docs/images/unlock.png) |
+
+**SSH terminal**: the tab of an SSH connection and one of its terminal windows
+
+![SSH terminal](docs/images/terminal.png)
 
 Main window in other languages: [Türkçe](docs/images/main-tr.png) · [Deutsch](docs/images/main-de.png) · [Русский](docs/images/main-ru.png) · [Azərbaycanca](docs/images/main-az.png)
 
@@ -58,6 +64,7 @@ Main window in other languages: [Türkçe](docs/images/main-tr.png) · [Deutsch]
 | Del | Delete (in the transfer list: cancel) |
 | Ctrl+N | New connection |
 | Ctrl+W | Close tab |
+| Ctrl+T | Open a terminal on the active connection |
 
 ## Remote editor
 
@@ -92,6 +99,13 @@ When a rule starts, it first compares the two folders and sends what is missing 
 - Files locked by another program are sent once they are released.
 - If the local folder looks empty while the remote one is not, nothing is deleted. This protects the server when, say, a network drive is disconnected. Full mirror cannot target `/` or the home folder.
 
+## SSH terminal
+
+- **Two ways to open one.** A connection of the type *SSH — terminal (command line)* opens a shell as soon as it connects; it has no file panes. On an SFTP connection, the **Terminal** button (or *Connection > Open terminal*, Ctrl+T) opens a shell over the same SSH connection, with no second login. A connection can have several terminals.
+- **A console window of its own.** Each terminal is a Windows console window in virtual terminal (VT) mode. Colors, UTF-8 text, Ctrl+C, the arrow keys and full-screen programs such as `nano`, `vim` and `htop` work, and the server learns the new size whenever the window is resized. Copy and paste work as in any console window.
+- **When the shell ends**, the window says why: `exit`, its exit code or a dropped connection. Press Enter for a new shell, or Esc to close the window. After a dropped connection the app reconnects and opens a new shell in the same window.
+- **Closing.** Closing a terminal window ends its shell. Closing the tab closes its terminal windows too, after asking. The tab of an SSH connection lists its terminals; double-click one to bring its window to the front.
+
 ## Security
 
 Settings live in `%APPDATA%\netio.winSftpClient` (*Settings > Open settings folder*). Settings of earlier versions (`%APPDATA%\winSftpClient`) are copied over on first start.
@@ -104,6 +118,8 @@ Settings live in `%APPDATA%\netio.winSftpClient` (*Settings > Open settings fold
 | Trusted SSH keys and FTPS certificates (`known_hosts`, `known_certs`) | Host names are stored **hashed**, as OpenSSH does with `HashKnownHosts`. |
 
 *Settings > Delete saved passwords* removes every stored password in one step. *Help > Security and privacy* summarizes the current state.
+
+Terminal windows talk to the app through anonymous pipes; they open no network port and no named pipe.
 
 Remaining risks: malware running under your own Windows account can decrypt what you can, or record your keystrokes. Plain FTP sends the password unencrypted, so prefer SFTP or FTPS. A forgotten master password cannot be recovered. The app can set the encrypted file aside and start with an empty list.
 
@@ -151,8 +167,9 @@ go test ./...
 ```text
 cmd/netio.winSftpClient/   entry point, Windows resources (manifest, icon, version)
 internal/ui/               desktop UI (lxn/walk, native Win32)
-internal/remote/           SFTP / FTP / FTPS file systems, host key and certificate checks
+internal/remote/           SFTP / FTP / FTPS file systems, SSH shell, host key and certificate checks
 internal/transfer/         transfer jobs and queue
+internal/termwin/          SSH terminal window (a console in VT mode, linked to the app by pipes)
 internal/syncer/           automatic folder sync (ReadDirectoryChangesW)
 internal/textenc/          encoding and line ending handling for the editor
 internal/config/           saved connections, DPAPI, master password, settings

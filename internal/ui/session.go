@@ -45,6 +45,16 @@ type Session struct {
 	dotLbl, titleLbl, subLbl, statusLbl *walk.Label
 	connTB                              *walk.ToolBar
 	actConnect, actDisconnect           *walk.Action
+	actTerminal                         *walk.Action
+
+	// terminal windows (terminal.go); the list is shown in SSH sessions
+	terms       []*terminal
+	termSeq     int
+	termModel   *termModel
+	termRows    int // rows in the list, to notice a new terminal
+	termTV      *walk.TableView
+	termTB      *walk.ToolBar
+	termActions []*walk.Action
 
 	// file panes
 	localPathLE, remotePathLE *walk.LineEdit
@@ -115,7 +125,14 @@ func newSession(app *App, p config.Profile, title string) *Session {
 	s.remoteModel = newFileModel(true, app.icons)
 	s.xferModel = &transferModel{connected: func() bool { return s.state == stConnected }}
 	s.syncModel = &syncModel{s: s}
+	s.termModel = &termModel{s: s}
 	return s
+}
+
+// isTerminal reports whether this is an SSH session: terminals only, no
+// file panes, transfers or sync rules.
+func (s *Session) isTerminal() bool {
+	return remote.NormalizeProtocol(s.profile.Protocol) == remote.ProtoSSH
 }
 
 // remote returns the live connection or nil.
@@ -139,6 +156,14 @@ func (s *Session) glyph(r rune, size int, c walk.Color) interface{} {
 
 func (s *Session) build(tw *walk.TabWidget) error {
 	card := SolidColorBrush{Color: colCard}
+	var main Widget = HSplitter{
+		StretchFactor: 3,
+		HandleWidth:   8,
+		Children:      []Widget{s.localPane(card), s.remotePane(card)},
+	}
+	if s.isTerminal() {
+		main = s.terminalCard(card)
+	}
 	err := TabPage{
 		AssignTo:   &s.page,
 		Title:      s.title,
@@ -148,14 +173,7 @@ func (s *Session) build(tw *walk.TabWidget) error {
 			s.headerCard(card),
 			VSplitter{
 				HandleWidth: 8,
-				Children: []Widget{
-					HSplitter{
-						StretchFactor: 3,
-						HandleWidth:   8,
-						Children:      []Widget{s.localPane(card), s.remotePane(card)},
-					},
-					s.bottomTabs(),
-				},
+				Children:    []Widget{main, s.bottomTabs()},
 			},
 		},
 	}.Create(NewBuilder(s.app.mw))
@@ -180,7 +198,7 @@ func (s *Session) subtitle() string {
 	switch cfg.Protocol {
 	case remote.ProtoFTP:
 		sub += " " + T("(şifresiz)")
-	case remote.ProtoSFTP:
+	case remote.ProtoSFTP, remote.ProtoSSH:
 		if cfg.AuthType == remote.AuthKey {
 			sub += " · " + T("anahtar ile")
 		}
@@ -318,122 +336,127 @@ func (s *Session) remotePane(card Brush) Widget {
 func (s *Session) bottomTabs() Widget {
 	painter := newProgressPainter(s.xferModel, &s.xferTV)
 	statusPainter := &syncStatusPainter{s: s}
-	return TabWidget{
-		AssignTo:      &s.bottomTW,
-		StretchFactor: 2,
-		Pages: []TabPage{
-			{
-				AssignTo: &s.xferPage,
-				Title:    T("Aktarımlar"),
-				Layout:   VBox{Margins: Margins{Left: 6, Top: 4, Right: 6, Bottom: 6}, Spacing: 4},
-				Children: []Widget{
-					Composite{
-						Layout: HBox{MarginsZero: true},
-						Children: []Widget{
-							ToolBar{AssignTo: &s.xferTB, ButtonStyle: ToolBarButtonImageBeforeText},
-							HSpacer{},
-							CheckBox{
-								AssignTo:         &s.skipCB,
-								Text:             T("Hedefte aynı boyutta olan dosyaları atla"),
-								ToolTipText:      T("Yarıda kalmış klasör aktarımlarını sürdürmek için kullanışlıdır"),
-								OnCheckedChanged: func() { s.skipSameSize.Store(s.skipCB.Checked()) },
-							},
-						},
-					},
-					TableView{
-						AssignTo:            &s.xferTV,
-						Model:               s.xferModel,
-						MultiSelection:      true,
-						AlternatingRowBG:    true,
-						LastColumnStretched: true,
-						Columns: []TableViewColumn{
-							{Title: T("Yön"), Width: 80},
-							{Title: T("Ad"), Width: 170},
-							{Title: T("Hedef"), Width: 220},
-							{Title: T("Boyut"), Width: 130, Alignment: AlignFar},
-							{Title: T("İlerleme"), Width: 120, StyleCell: painter.StyleCell},
-							{Title: T("Hız (kalan)"), Width: 120, Alignment: AlignFar},
-							{Title: T("Durum"), Width: 200},
-						},
-						OnKeyDown: func(key walk.Key) {
-							if key == walk.KeyDelete {
-								s.cancelSelectedJobs()
-							}
-						},
-						ContextMenuItems: []MenuItem{
-							Action{Text: T("Seçilenleri iptal et\tDel"), OnTriggered: s.cancelSelectedJobs},
-							Action{Text: T("Seçilenleri tekrar dene"), OnTriggered: s.retrySelectedJobs},
-							Separator{},
-							Action{Text: T("Tümünü iptal et"), OnTriggered: s.cancelAllJobs},
-							Action{Text: T("Bitenleri temizle"), OnTriggered: func() { s.xferModel.removeFinished(false) }},
-							Action{Text: T("Bitenlerin tümünü temizle (hatalılar dahil)"), OnTriggered: func() { s.xferModel.removeFinished(true) }},
+	pages := []TabPage{
+		{
+			AssignTo: &s.xferPage,
+			Title:    T("Aktarımlar"),
+			Layout:   VBox{Margins: Margins{Left: 6, Top: 4, Right: 6, Bottom: 6}, Spacing: 4},
+			Children: []Widget{
+				Composite{
+					Layout: HBox{MarginsZero: true},
+					Children: []Widget{
+						ToolBar{AssignTo: &s.xferTB, ButtonStyle: ToolBarButtonImageBeforeText},
+						HSpacer{},
+						CheckBox{
+							AssignTo:         &s.skipCB,
+							Text:             T("Hedefte aynı boyutta olan dosyaları atla"),
+							ToolTipText:      T("Yarıda kalmış klasör aktarımlarını sürdürmek için kullanışlıdır"),
+							OnCheckedChanged: func() { s.skipSameSize.Store(s.skipCB.Checked()) },
 						},
 					},
 				},
-			},
-			{
-				AssignTo: &s.syncPage,
-				Title:    T("Otomatik eşitleme"),
-				Layout:   VBox{Margins: Margins{Left: 6, Top: 4, Right: 6, Bottom: 6}, Spacing: 4},
-				Children: []Widget{
-					Composite{
-						Layout: HBox{MarginsZero: true},
-						Children: []Widget{
-							ToolBar{AssignTo: &s.syncTB, ButtonStyle: ToolBarButtonImageBeforeText},
-							HSpacer{},
-							Label{
-								AssignTo:  &s.syncHint,
-								Text:      T("Bilgisayardaki klasörde yapılan değişiklikler sunucudaki klasöre kendiliğinden gönderilir."),
-								TextColor: colSubtle,
-							},
-						},
+				TableView{
+					AssignTo:            &s.xferTV,
+					Model:               s.xferModel,
+					MultiSelection:      true,
+					AlternatingRowBG:    true,
+					LastColumnStretched: true,
+					Columns: []TableViewColumn{
+						{Title: T("Yön"), Width: 80},
+						{Title: T("Ad"), Width: 170},
+						{Title: T("Hedef"), Width: 220},
+						{Title: T("Boyut"), Width: 130, Alignment: AlignFar},
+						{Title: T("İlerleme"), Width: 120, StyleCell: painter.StyleCell},
+						{Title: T("Hız (kalan)"), Width: 120, Alignment: AlignFar},
+						{Title: T("Durum"), Width: 200},
 					},
-					TableView{
-						AssignTo:            &s.syncTV,
-						Model:               s.syncModel,
-						LastColumnStretched: true,
-						Columns: []TableViewColumn{
-							{Title: T("Durum"), Width: 150, StyleCell: statusPainter.StyleCell},
-							{Title: T("Bilgisayardaki klasör"), Width: 220},
-							{Title: T("Sunucudaki klasör"), Width: 200},
-							{Title: T("Silmeler"), Width: 125},
-							{Title: T("Son eşitleme"), Width: 90},
-							{Title: T("Gönderilen"), Width: 115},
-							{Title: T("Ayrıntı"), Width: 100},
-						},
-						OnItemActivated:       s.syncEdit,
-						OnCurrentIndexChanged: s.updateSyncActions,
-						ContextMenuItems: []MenuItem{
-							Action{Text: T("Başlat"), OnTriggered: s.syncStartSelected},
-							Action{Text: T("Durdur"), OnTriggered: s.syncStopSelected},
-							Action{Text: T("Şimdi baştan karşılaştır"), OnTriggered: s.syncNowSelected},
-							Separator{},
-							Action{Text: T("Düzenle..."), OnTriggered: s.syncEdit},
-							Action{Text: T("Kaldır"), OnTriggered: s.syncRemove},
-							Separator{},
-							Action{Text: T("Bilgisayardaki klasörü aç"), OnTriggered: s.syncOpenLocal},
-						},
+					OnKeyDown: func(key walk.Key) {
+						if key == walk.KeyDelete {
+							s.cancelSelectedJobs()
+						}
 					},
-				},
-			},
-			{
-				AssignTo: &s.logPage,
-				Title:    T("Günlük"),
-				Layout:   VBox{Margins: Margins{Left: 6, Top: 4, Right: 6, Bottom: 6}, Spacing: 4},
-				Children: []Widget{
-					Composite{
-						Layout:   HBox{MarginsZero: true},
-						Children: []Widget{ToolBar{AssignTo: &s.logTB, ButtonStyle: ToolBarButtonImageBeforeText}, HSpacer{}},
-					},
-					TextEdit{
-						AssignTo: &s.logTE,
-						ReadOnly: true,
-						VScroll:  true,
-						Font:     Font{Family: "Consolas", PointSize: 9},
+					ContextMenuItems: []MenuItem{
+						Action{Text: T("Seçilenleri iptal et\tDel"), OnTriggered: s.cancelSelectedJobs},
+						Action{Text: T("Seçilenleri tekrar dene"), OnTriggered: s.retrySelectedJobs},
+						Separator{},
+						Action{Text: T("Tümünü iptal et"), OnTriggered: s.cancelAllJobs},
+						Action{Text: T("Bitenleri temizle"), OnTriggered: func() { s.xferModel.removeFinished(false) }},
+						Action{Text: T("Bitenlerin tümünü temizle (hatalılar dahil)"), OnTriggered: func() { s.xferModel.removeFinished(true) }},
 					},
 				},
 			},
 		},
+		{
+			AssignTo: &s.syncPage,
+			Title:    T("Otomatik eşitleme"),
+			Layout:   VBox{Margins: Margins{Left: 6, Top: 4, Right: 6, Bottom: 6}, Spacing: 4},
+			Children: []Widget{
+				Composite{
+					Layout: HBox{MarginsZero: true},
+					Children: []Widget{
+						ToolBar{AssignTo: &s.syncTB, ButtonStyle: ToolBarButtonImageBeforeText},
+						HSpacer{},
+						Label{
+							AssignTo:  &s.syncHint,
+							Text:      T("Bilgisayardaki klasörde yapılan değişiklikler sunucudaki klasöre kendiliğinden gönderilir."),
+							TextColor: colSubtle,
+						},
+					},
+				},
+				TableView{
+					AssignTo:            &s.syncTV,
+					Model:               s.syncModel,
+					LastColumnStretched: true,
+					Columns: []TableViewColumn{
+						{Title: T("Durum"), Width: 150, StyleCell: statusPainter.StyleCell},
+						{Title: T("Bilgisayardaki klasör"), Width: 220},
+						{Title: T("Sunucudaki klasör"), Width: 200},
+						{Title: T("Silmeler"), Width: 125},
+						{Title: T("Son eşitleme"), Width: 90},
+						{Title: T("Gönderilen"), Width: 115},
+						{Title: T("Ayrıntı"), Width: 100},
+					},
+					OnItemActivated:       s.syncEdit,
+					OnCurrentIndexChanged: s.updateSyncActions,
+					ContextMenuItems: []MenuItem{
+						Action{Text: T("Başlat"), OnTriggered: s.syncStartSelected},
+						Action{Text: T("Durdur"), OnTriggered: s.syncStopSelected},
+						Action{Text: T("Şimdi baştan karşılaştır"), OnTriggered: s.syncNowSelected},
+						Separator{},
+						Action{Text: T("Düzenle..."), OnTriggered: s.syncEdit},
+						Action{Text: T("Kaldır"), OnTriggered: s.syncRemove},
+						Separator{},
+						Action{Text: T("Bilgisayardaki klasörü aç"), OnTriggered: s.syncOpenLocal},
+					},
+				},
+			},
+		},
+	}
+	if s.isTerminal() {
+		pages = nil // no transfers or sync rules
+	}
+	pages = append(pages,
+		TabPage{
+			AssignTo: &s.logPage,
+			Title:    T("Günlük"),
+			Layout:   VBox{Margins: Margins{Left: 6, Top: 4, Right: 6, Bottom: 6}, Spacing: 4},
+			Children: []Widget{
+				Composite{
+					Layout:   HBox{MarginsZero: true},
+					Children: []Widget{ToolBar{AssignTo: &s.logTB, ButtonStyle: ToolBarButtonImageBeforeText}, HSpacer{}},
+				},
+				TextEdit{
+					AssignTo: &s.logTE,
+					ReadOnly: true,
+					VScroll:  true,
+					Font:     Font{Family: "Consolas", PointSize: 9},
+				},
+			},
+		})
+	return TabWidget{
+		AssignTo:      &s.bottomTW,
+		StretchFactor: 2,
+		Pages:         pages,
 	}
 }
 
@@ -445,8 +468,24 @@ func (s *Session) buildToolbars() {
 
 	s.actConnect = act(glyphLink, colGreen, T("Bağlan"), T("Sunucuya bağlan"), s.connect)
 	s.actDisconnect = act(glyphPower, colRed, T("Bağlantıyı kes"), T("Bağlantıyı kes"), s.disconnect)
-	addActions(s.connTB, s.actConnect, s.actDisconnect, nil,
+	s.actTerminal = act(glyphTerminal, colText, T("Terminal"), T("Bu bağlantıda yeni bir terminal penceresi aç (Ctrl+T)"), s.openTerminal)
+	addActions(s.connTB, s.actTerminal, nil, s.actConnect, s.actDisconnect, nil,
 		act(glyphCancel, colText, "", T("Sekmeyi kapat (Ctrl+W)"), func() { s.app.closeSession(s) }))
+	// An SSH session has its own "Yeni terminal" button above the list.
+	s.actTerminal.SetVisible(!s.isTerminal())
+
+	addActions(s.logTB,
+		act(glyphCopy, colText, T("Kopyala"), T("Günlüğü panoya kopyala"), func() { walk.Clipboard().SetText(s.logTE.Text()) }),
+		act(glyphClear, colText, T("Temizle"), T("Günlüğü temizle"), func() { s.logTE.SetText("") }),
+	)
+	if img := g.get(glyphDocument, 16, colText, dpi); img != nil {
+		s.logPage.SetImage(img)
+	}
+	if s.isTerminal() {
+		s.buildTerminalToolbar()
+		s.updateTerminalActions()
+		return
+	}
 
 	s.actUpload = act(glyphUpload, colAccent, T("Yükle"), T("Seçilenleri sunucudaki açık klasöre yükle (Enter)"), s.uploadSelected)
 	addActions(s.localTB,
@@ -492,12 +531,7 @@ func (s *Session) buildToolbars() {
 	}
 	addActions(s.syncTB, s.syncActions...)
 
-	addActions(s.logTB,
-		act(glyphCopy, colText, T("Kopyala"), T("Günlüğü panoya kopyala"), func() { walk.Clipboard().SetText(s.logTE.Text()) }),
-		act(glyphClear, colText, T("Temizle"), T("Günlüğü temizle"), func() { s.logTE.SetText("") }),
-	)
-
-	for page, glyph := range map[*walk.TabPage]rune{s.xferPage: glyphList, s.syncPage: glyphSync, s.logPage: glyphDocument} {
+	for page, glyph := range map[*walk.TabPage]rune{s.xferPage: glyphList, s.syncPage: glyphSync} {
 		if img := g.get(glyph, 16, colText, dpi); img != nil {
 			page.SetImage(img)
 		}
@@ -508,6 +542,10 @@ func (s *Session) buildToolbars() {
 
 // start begins the session: transfer workers, local listing, sync rules and connecting.
 func (s *Session) start() {
+	if s.isTerminal() {
+		s.connect()
+		return
+	}
 	s.queue.RunWorkers(s.ctx, workersPerSession, s.remote,
 		func() transfer.Options {
 			return transfer.Options{SkipSameSize: s.skipSameSize.Load(), Log: s.logf}
@@ -529,6 +567,12 @@ func (s *Session) start() {
 // tick refreshes live values; called twice a second.
 func (s *Session) tick(now time.Time) {
 	if s.closed {
+		return
+	}
+	if s.isTerminal() {
+		if !s.reconnectAt.IsZero() {
+			s.updateHeader()
+		}
 		return
 	}
 	active, _ := s.xferModel.tick(now)
@@ -629,6 +673,9 @@ func (s *Session) updateHeader() {
 	default:
 		dot, textCol, text = colGray, colSubtle, T("Bağlı değil")
 	}
+	if n := s.runningTerminals(); n > 0 && s.state == stConnected {
+		text += "  ·  " + Tf("%d terminal", n)
+	}
 	s.dotLbl.SetTextColor(dot)
 	s.statusLbl.SetTextColor(textCol)
 	if s.statusLbl.Text() != text {
@@ -651,6 +698,7 @@ func (s *Session) updateHeader() {
 	if img := s.app.glyphs.dot(dot, s.app.dpi); img != nil {
 		s.page.SetImage(img)
 	}
+	s.updateTerminalActions()
 }
 
 func (s *Session) updateRemoteActions() {
@@ -743,6 +791,10 @@ func (s *Session) doConnect(interactive bool) {
 			s.remoteModel.showPerms = rfs.Caps().Perms
 			s.setState(stConnected, "")
 			go s.watch(rfs)
+			s.terminalsConnected(interactive)
+			if s.isTerminal() {
+				return
+			}
 
 			start := s.profile.RemoteDir
 			if start == "" {
@@ -911,7 +963,9 @@ func (s *Session) watch(c remote.FS) {
 			s.logf("%s", T("Bağlantı kapatıldı."))
 			s.setState(stDisconnected, "")
 		}
-		s.remoteInfo.SetText(T("Bağlı değil"))
+		if s.remoteInfo != nil {
+			s.remoteInfo.SetText(T("Bağlı değil"))
+		}
 	})
 }
 
@@ -958,6 +1012,7 @@ func (s *Session) Close() {
 	if s.connCancel != nil {
 		s.connCancel()
 	}
+	s.closeTerminals()
 	for _, sy := range s.syncers {
 		sy.Stop()
 	}

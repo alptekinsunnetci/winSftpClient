@@ -34,6 +34,7 @@ func protocolChoices() []string {
 		T("FTP — şifrelenmemiş"),
 		T("FTPS — açık TLS (AUTH TLS)"),
 		T("FTPS — örtük TLS"),
+		T("SSH — terminal (komut satırı)"),
 	}
 }
 
@@ -52,8 +53,9 @@ func runProfileDialog(owner walk.Form, icon *walk.Icon, title string, p config.P
 		protoCB, authCB                            *walk.ComboBox
 		savePwCB                                   *walk.CheckBox
 		keyBtn                                     *walk.PushButton
-		warnLbl, keyLbl, ppLbl                     *walk.Label
+		warnLbl, sshLbl, keyLbl, ppLbl             *walk.Label
 		keyRow                                     *walk.Composite
+		foldersGB                                  *walk.GroupBox
 		connectPB, savePB, saveConnectPB, cancelPB *walk.PushButton
 	)
 	action := actCancel
@@ -80,17 +82,23 @@ func runProfileDialog(owner walk.Form, icon *walk.Icon, title string, p config.P
 		return remote.ProtoSFTP
 	}
 	updateAuth := func() {
-		isSFTP := currentProto() == remote.ProtoSFTP
-		if !isSFTP && authCB.CurrentIndex() != 0 {
+		isSSH := remote.IsSSH(currentProto())
+		if !isSSH && authCB.CurrentIndex() != 0 {
 			authCB.SetCurrentIndex(0)
 		}
-		authCB.SetEnabled(isSFTP)
-		isKey := isSFTP && authCB.CurrentIndex() == 1
+		authCB.SetEnabled(isSSH)
+		isKey := isSSH && authCB.CurrentIndex() == 1
 		pwLE.SetEnabled(!isKey)
 		for _, w := range []walk.Widget{keyRow, keyLE, keyBtn, ppLE, keyLbl, ppLbl} {
-			w.SetVisible(isSFTP)
+			w.SetVisible(isSSH)
 			w.SetEnabled(isKey)
 		}
+	}
+	// An SSH (terminal) connection has no file panes, so no start folders.
+	updateKind := func() {
+		terminal := currentProto() == remote.ProtoSSH
+		sshLbl.SetVisible(terminal)
+		foldersGB.SetVisible(!terminal)
 	}
 	updateProto := func() {
 		proto := currentProto()
@@ -101,6 +109,7 @@ func runProfileDialog(owner walk.Form, icon *walk.Icon, title string, p config.P
 		lastProto = proto
 		warnLbl.SetVisible(proto == remote.ProtoFTP)
 		updateAuth()
+		updateKind()
 	}
 
 	collect := func() bool {
@@ -123,7 +132,7 @@ func runProfileDialog(owner walk.Form, icon *walk.Icon, title string, p config.P
 		}
 		host = strings.Trim(host, "[]")
 		user := strings.TrimSpace(userLE.Text())
-		isKey := currentProto() == remote.ProtoSFTP && authCB.CurrentIndex() == 1
+		isKey := remote.IsSSH(currentProto()) && authCB.CurrentIndex() == 1
 		switch {
 		case host == "":
 			msgBox(dlg, T("Eksik bilgi"), T("Sunucu adresi girin."), walk.MsgBoxIconWarning)
@@ -153,6 +162,14 @@ func runProfileDialog(owner walk.Form, icon *walk.Icon, title string, p config.P
 		p.SavePassword = savePwCB.Checked()
 		p.LocalDir = strings.TrimSpace(localLE.Text())
 		p.RemoteDir = strings.TrimSpace(remoteLE.Text())
+		if p.Protocol == remote.ProtoSSH {
+			if n := len(p.SyncRules); n > 0 && msgBox(dlg, T("SSH — terminal"),
+				Tf("Bu bağlantının %d otomatik eşitleme kuralı var; SSH bağlantısında dosya aktarılmadığı için silinecek. Devam edilsin mi?", n),
+				walk.MsgBoxYesNo|walk.MsgBoxIconQuestion) != win.IDYES {
+				return false
+			}
+			p.LocalDir, p.RemoteDir, p.SyncRules = "", "", nil
+		}
 		return true
 	}
 	finish := func(a profileAction) func() {
@@ -207,6 +224,12 @@ func runProfileDialog(owner walk.Form, icon *walk.Icon, title string, p config.P
 						ColumnSpan:            3,
 					},
 					Label{
+						AssignTo:   &sshLbl,
+						Text:       T("Yalnızca terminal: kabuk ayrı bir konsol penceresinde açılır.\nSFTP bağlantılarında da Terminal düğmesiyle kabuk açabilirsiniz."),
+						TextColor:  colSubtle,
+						ColumnSpan: 4,
+					},
+					Label{
 						AssignTo:   &warnLbl,
 						Text:       T("⚠ FTP şifrelenmez: parola ve dosyalar ağda açık metin olarak gider.\n     Sunucu destekliyorsa FTPS ya da SFTP seçin."),
 						TextColor:  colOrange,
@@ -254,8 +277,9 @@ func runProfileDialog(owner walk.Form, icon *walk.Icon, title string, p config.P
 				},
 			},
 			GroupBox{
-				Title:  T("Başlangıç klasörleri"),
-				Layout: Grid{Columns: 3, Spacing: 6},
+				AssignTo: &foldersGB,
+				Title:    T("Başlangıç klasörleri"),
+				Layout:   Grid{Columns: 3, Spacing: 6},
 				Children: []Widget{
 					Label{Text: T("Bu bilgisayar:"), MinSize: labelCol},
 					LineEdit{AssignTo: &localLE, Text: p.LocalDir, CueBanner: T("boş bırakılırsa kullanıcı klasörü")},
@@ -285,6 +309,7 @@ func runProfileDialog(owner walk.Form, icon *walk.Icon, title string, p config.P
 	}
 	warnLbl.SetVisible(p.Protocol == remote.ProtoFTP)
 	updateAuth()
+	updateKind()
 	if p.Host == "" {
 		hostLE.SetFocus()
 	}

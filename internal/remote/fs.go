@@ -23,9 +23,10 @@ const (
 	ProtoFTP          = "ftp"
 	ProtoFTPS         = "ftps"          // explicit TLS (AUTH TLS), usually port 21
 	ProtoFTPSImplicit = "ftps-implicit" // implicit TLS, usually port 990
+	ProtoSSH          = "ssh"           // SSH terminal only: no SFTP, no file panes
 )
 
-var Protocols = []string{ProtoSFTP, ProtoFTP, ProtoFTPS, ProtoFTPSImplicit}
+var Protocols = []string{ProtoSFTP, ProtoFTP, ProtoFTPS, ProtoFTPSImplicit, ProtoSSH}
 
 func NormalizeProtocol(p string) string {
 	for _, x := range Protocols {
@@ -55,6 +56,8 @@ func ProtocolLabel(proto string) string {
 		return "FTPS"
 	case ProtoFTPSImplicit:
 		return i18n.T("FTPS (örtük)")
+	case ProtoSSH:
+		return "SSH"
 	}
 	return "SFTP"
 }
@@ -111,11 +114,27 @@ type FS interface {
 	Done() <-chan struct{}
 }
 
+// IsSSH reports whether proto runs over SSH (SFTP or an SSH terminal), so
+// that keys can be used and shells opened.
+func IsSSH(proto string) bool {
+	switch NormalizeProtocol(proto) {
+	case ProtoSFTP, ProtoSSH:
+		return true
+	}
+	return false
+}
+
 // Open connects with the protocol selected in cfg.
 func Open(ctx context.Context, cfg Config, opts DialOptions) (FS, error) {
 	switch NormalizeProtocol(cfg.Protocol) {
 	case ProtoFTP, ProtoFTPS, ProtoFTPSImplicit:
 		return dialFTP(ctx, cfg, opts)
+	case ProtoSSH:
+		conn, err := DialShell(ctx, cfg, opts)
+		if err != nil {
+			return nil, err
+		}
+		return &shellFS{conn: conn}, nil
 	}
 	conn, err := DialSSH(ctx, cfg, opts)
 	if err != nil {

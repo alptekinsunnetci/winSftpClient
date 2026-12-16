@@ -2,7 +2,7 @@
 
 [English](README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · **Azərbaycanca**
 
-**SFTP, FTP və FTPS** üçün Windows-un yerli (native) klienti. Bir neçə serveri eyni anda vərəqlərdə açır; köçürmə növbəsi, uzaq mətn faylları üçün daxili redaktor və avtomatik qovluq sinxronlaşdırması var.
+**SFTP, FTP və FTPS** üçün Windows-un yerli (native) klienti, **SSH terminalı** ilə. Bir neçə serveri eyni anda vərəqlərdə açır; köçürmə növbəsi, uzaq mətn faylları üçün daxili redaktor və avtomatik qovluq sinxronlaşdırması var.
 
 ![Əsas pəncərə](docs/images/main-az.png)
 
@@ -18,12 +18,14 @@ Versiya **1.1** · Windows 10/11, Windows Server 2016 və ya daha yeni · tək `
   | FTP | 21 | Şifrələnmir: parol və fayllar şəbəkədə açıq mətn kimi ötürülür. |
   | FTPS, aşkar (AUTH TLS) | 21 | Açıq mətnlə başlayır, sonra TLS-ə keçir. |
   | FTPS, qeyri-aşkar | 990 | Əvvəldən TLS. |
+  | SSH (terminal) | 22 | Yalnız konsol pəncərəsində qabıq; fayl köçürmə yoxdur. Parol və ya OpenSSH şəxsi açarı. |
 
 - **Eyni anda bir neçə seans.** Hər bağlantı öz vərəqində, öz köçürmə növbəsi, sinxronlaşdırma qaydaları və jurnalı ilə açılır. Eyni server bir neçə vərəqdə açıla bilər.
 - **İki panelli fayl meneceri.** Solda bu kompüter, sağda server. Faylların adını dəyişə, onları silə, qovluq yarada və yolu kopyalaya bilərsiniz. SFTP-də `chmod` da mümkündür.
 - **Köçürmə növbəsi.** Fayl və qovluqları yükləyin və endirin; gediş, sürət və qalan vaxt göstərilir. Tapşırıqları ləğv etmək və ya yenidən cəhd etmək olar. Hədəfdə eyni ölçüdə olan faylları buraxa bilərsiniz; bu, yarımçıq qalmış qovluq köçürməsini davam etdirmək üçün faydalıdır. Dəyişdirilmə vaxtları qorunur. Explorer-dən sürüklənən fayllar yüklənir.
 - **Uzaq fayl redaktoru.** Serverdəki istənilən mətn faylını redaktə edib geri yadda saxlayın: `.php`, `.asp`, `.aspx`, `.py`, `.go`, `.txt`, `.json`, `.xml`, `.config` və başqaları. Kodlaşdırma və sətir sonları qorunur. Bax: [Uzaq fayl redaktoru](#uzaq-fayl-redaktoru).
 - **Avtomatik qovluq sinxronlaşdırması.** Bu kompüterdəki qovluqda edilən dəyişikliklər dərhal serverdəki qovluğa göndərilir. Bax: [Avtomatik qovluq sinxronlaşdırması](#avtomatik-qovluq-sinxronlaşdırması).
+- **SSH terminalı.** Serverdə konsol pəncərəsində qabıq açın: ayrıca bağlantı kimi və ya SFTP bağlantısının **Terminal** düyməsi ilə, eyni girişdən istifadə edərək. Bax: [SSH terminalı](#ssh-terminalı).
 - **Avtomatik yenidən qoşulma.** Bağlantı qırılarsa, proqram 2 san. sonra yenidən cəhd edir; gözləmə müddəti hər dəfə iki qat artır, ən çoxu 1 dəq. olur. Yanlış paroldan və ya rədd edilmiş açardan sonra yenidən cəhd edilmir.
 - **Serverin yoxlanılması.** SSH server açarları və Windows-un etibar etmədiyi FTPS sertifikatları ilk istifadədə təsdiq üçün göstərilir. Sonradan dəyişsələr, xəbərdarlıq görünür və standart cavab "Xeyr" olur.
 - **Qorunan parametrlər.** Parollar DPAPI ilə şifrələnir. İstəyə bağlı əsas parol bütün bağlantı siyahısını şifrələyir. Etibar fayllarındakı server adları heş şəklində saxlanılır. Bax: [Təhlükəsizlik](#təhlükəsizlik).
@@ -37,6 +39,10 @@ Versiya **1.1** · Windows 10/11, Windows Server 2016 və ya daha yeni · tək `
 | ![Redaktor](docs/images/editor.png) | ![Sinxronlaşdırma](docs/images/sync.png) |
 | **Bağlantı parametrləri** | **Əsas parol sorğusu** |
 | ![Bağlantı](docs/images/connection.png) | ![Kilidin açılması](docs/images/unlock.png) |
+
+**SSH terminalı**: SSH bağlantısının vərəqi və terminal pəncərələrindən biri
+
+![SSH terminalı](docs/images/terminal.png)
 
 Əsas pəncərə digər dillərdə: [English](docs/images/main-en.png) · [Türkçe](docs/images/main-tr.png) · [Deutsch](docs/images/main-de.png) · [Русский](docs/images/main-ru.png)
 
@@ -58,6 +64,7 @@ Versiya **1.1** · Windows 10/11, Windows Server 2016 və ya daha yeni · tək `
 | Del | Sil (köçürmə siyahısında: ləğv et) |
 | Ctrl+N | Yeni bağlantı |
 | Ctrl+W | Vərəqi bağla |
+| Ctrl+T | Aktiv bağlantıda terminal aç |
 
 ## Uzaq fayl redaktoru
 
@@ -92,6 +99,13 @@ Qayda başlayanda əvvəlcə iki qovluğu müqayisə edir və serverdə çatış
 - Başqa proqramın kilidlədiyi fayllar kilid açılan kimi göndərilir.
 - Kompüterdəki qovluq boş görünürsə, serverdəki isə boş deyilsə, heç nə silinmir. Bu, məsələn, şəbəkə diski ayrıldıqda serveri qoruyur. Tam güzgü `/` və ya ev qovluğu üçün qurula bilməz.
 
+## SSH terminalı
+
+- **Açmağın iki yolu.** *SSH — terminal (əmr sətri)* tipli bağlantı qoşulan kimi qabıq açır; onun fayl panelləri yoxdur. SFTP bağlantısında **Terminal** düyməsi (və ya *Bağlantı > Terminal aç*, Ctrl+T) eyni SSH bağlantısı üzərindən, yenidən daxil olmadan qabıq açır. Bir bağlantıda bir neçə terminal ola bilər.
+- **Öz konsol pəncərəsi.** Hər terminal virtual terminal (VT) rejimində işləyən Windows konsol pəncərəsidir. Rənglər, UTF-8 mətn, Ctrl+C, ox düymələri və `nano`, `vim`, `htop` kimi tam ekran proqramlar işləyir; pəncərənin ölçüsü dəyişdikcə serverə bildirilir. Kopyalama və yapışdırma istənilən konsol pəncərəsindəki kimidir.
+- **Qabıq başa çatanda** pəncərə səbəbini yazır: `exit`, çıxış kodu və ya kəsilən bağlantı. Enter yeni qabıq açır, Esc pəncərəni bağlayır. Bağlantı kəsiləndə proqram yenidən qoşulur və eyni pəncərədə yeni qabıq açır.
+- **Bağlama.** Terminal pəncərəsini bağlamaq onun qabığını da bitirir. Vərəq bağlananda, soruşduqdan sonra, onun terminal pəncərələri də bağlanır. SSH bağlantısının vərəqi terminalları siyahılayır; ikiqat klik pəncərəni önə gətirir.
+
 ## Təhlükəsizlik
 
 Parametrlər `%APPDATA%\netio.winSftpClient` qovluğunda saxlanılır (*Parametrlər > Parametrlər qovluğunu aç*). Əvvəlki versiyaların parametrləri (`%APPDATA%\winSftpClient`) ilk açılışda bura kopyalanır.
@@ -104,6 +118,8 @@ Parametrlər `%APPDATA%\netio.winSftpClient` qovluğunda saxlanılır (*Parametr
 | Etibar edilən SSH açarları və FTPS sertifikatları (`known_hosts`, `known_certs`) | Server adları OpenSSH-in `HashKnownHosts` ilə etdiyi kimi **heş** şəklində saxlanılır. |
 
 *Parametrlər > Saxlanmış parolları sil...* bütün saxlanmış parolları bir addımda silir. *Kömək > Təhlükəsizlik və məxfilik* cari vəziyyəti qısaca göstərir.
+
+Terminal pəncərələri proqramla anonim kanallar (anonymous pipe) üzərindən əlaqə saxlayır; şəbəkə portu və ya adlı kanal (named pipe) açmır.
 
 Qalan risklər: öz Windows hesabınızda işləyən zərərli proqram sizin deşifrə edə bildiyiniz hər şeyi deşifrə edə və ya basdığınız düymələri qeydə ala bilər. Adi FTP parolu şifrələnmədən göndərir, buna görə SFTP və ya FTPS seçin. Unudulmuş əsas parolu bərpa etmək mümkün deyil. Proqram şifrələnmiş faylı kənara qoyub boş siyahı ilə başlaya bilər.
 
@@ -151,8 +167,9 @@ go test ./...
 ```text
 cmd/netio.winSftpClient/   giriş nöqtəsi, Windows resursları (manifest, ikon, versiya)
 internal/ui/               masaüstü interfeys (lxn/walk, yerli Win32)
-internal/remote/           SFTP / FTP / FTPS fayl sistemləri, server açarı və sertifikat yoxlaması
+internal/remote/           SFTP / FTP / FTPS fayl sistemləri, SSH qabığı, server açarı və sertifikat yoxlaması
 internal/transfer/         köçürmə tapşırıqları və növbə
+internal/termwin/          SSH terminal pəncərəsi (VT rejimində konsol, proqramla kanallarla bağlı)
 internal/syncer/           avtomatik qovluq sinxronlaşdırması (ReadDirectoryChangesW)
 internal/textenc/          redaktor üçün kodlaşdırma və sətir sonlarının emalı
 internal/config/           saxlanmış bağlantılar, DPAPI, əsas parol, parametrlər

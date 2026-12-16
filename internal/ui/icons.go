@@ -46,6 +46,8 @@ const (
 	glyphLock       = ''
 	glyphDocument   = ''
 	glyphList       = ''
+	glyphTerminal   = ''
+	glyphNewWindow  = ''
 )
 
 // UI colours.

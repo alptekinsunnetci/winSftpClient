@@ -28,11 +28,11 @@ const (
 
 // Config describes how to reach and authenticate against a server.
 type Config struct {
-	Protocol   string // ProtoSFTP (default), ProtoFTP, ProtoFTPS, ProtoFTPSImplicit
+	Protocol   string // ProtoSFTP (default), ProtoFTP, ProtoFTPS, ProtoFTPSImplicit, ProtoSSH
 	Host       string
 	Port       int
 	User       string
-	AuthType   string // AuthPassword or AuthKey (SFTP only)
+	AuthType   string // AuthPassword or AuthKey (SFTP and SSH only)
 	Password   string
 	KeyPath    string
 	Passphrase string
@@ -64,10 +64,11 @@ type DialOptions struct {
 	CertDecider CertDecider
 }
 
-// SSHConn is a live SSH connection with an SFTP subsystem on top.
+// SSHConn is a live SSH connection, with an SFTP subsystem on top unless it
+// was opened by DialShell.
 type SSHConn struct {
 	SSH  *ssh.Client
-	SFTP *sftp.Client
+	SFTP *sftp.Client // nil for DialShell
 
 	done      chan struct{}
 	closeOnce sync.Once
@@ -93,6 +94,46 @@ func (c *SSHConn) Close() error {
 // DialSSH connects, authenticates and opens the SFTP subsystem. Cancelling ctx
 // aborts the attempt at any point, including while a host key prompt is open.
 func DialSSH(ctx context.Context, cfg Config, opts DialOptions) (*SSHConn, error) {
+	client, err := dialClient(ctx, cfg, opts)
+	if err != nil {
+		return nil, err
+	}
+	sftpClient, err := sftp.NewClient(client,
+		sftp.UseConcurrentWrites(true),
+		sftp.UseConcurrentReads(true),
+		sftp.MaxConcurrentRequestsPerFile(64),
+	)
+	if err != nil {
+		client.Close()
+		return nil, fmt.Errorf(i18n.T("SFTP alt sistemi başlatılamadı: %w"), err)
+	}
+	return newSSHConn(client, sftpClient), nil
+}
+
+// DialShell connects and authenticates like DialSSH but does not start SFTP:
+// the connection is only used for terminals, so servers without the SFTP
+// subsystem work too.
+func DialShell(ctx context.Context, cfg Config, opts DialOptions) (*SSHConn, error) {
+	client, err := dialClient(ctx, cfg, opts)
+	if err != nil {
+		return nil, err
+	}
+	return newSSHConn(client, nil), nil
+}
+
+func newSSHConn(client *ssh.Client, sftpClient *sftp.Client) *SSHConn {
+	c := &SSHConn{SSH: client, SFTP: sftpClient, done: make(chan struct{})}
+	go func() {
+		client.Wait()
+		c.Close()
+		close(c.done)
+	}()
+	go c.keepAlive()
+	return c
+}
+
+// dialClient connects and authenticates.
+func dialClient(ctx context.Context, cfg Config, opts DialOptions) (*ssh.Client, error) {
 	auth, err := authMethods(cfg, opts.KeyboardInteractive)
 	if err != nil {
 		return nil, err
@@ -130,26 +171,7 @@ func DialSSH(ctx context.Context, cfg Config, opts DialOptions) (*SSHConn, error
 		sc.Close()
 		return nil, ctx.Err()
 	}
-	client := ssh.NewClient(sc, chans, reqs)
-
-	sftpClient, err := sftp.NewClient(client,
-		sftp.UseConcurrentWrites(true),
-		sftp.UseConcurrentReads(true),
-		sftp.MaxConcurrentRequestsPerFile(64),
-	)
-	if err != nil {
-		client.Close()
-		return nil, fmt.Errorf(i18n.T("SFTP alt sistemi başlatılamadı: %w"), err)
-	}
-
-	c := &SSHConn{SSH: client, SFTP: sftpClient, done: make(chan struct{})}
-	go func() {
-		client.Wait()
-		c.Close()
-		close(c.done)
-	}()
-	go c.keepAlive()
-	return c, nil
+	return ssh.NewClient(sc, chans, reqs), nil
 }
 
 // keepAlive pings the server so idle sessions survive NAT/firewall timeouts and

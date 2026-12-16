@@ -53,7 +53,7 @@ type Profile struct {
 func (p *Profile) Config() remote.Config {
 	proto := remote.NormalizeProtocol(p.Protocol)
 	auth := p.AuthType
-	if proto != remote.ProtoSFTP {
+	if !remote.IsSSH(proto) {
 		auth = remote.AuthPassword // keys are an SSH feature
 	}
 	return remote.Config{

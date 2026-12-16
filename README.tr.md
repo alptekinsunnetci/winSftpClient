@@ -2,7 +2,7 @@
 
 [English](README.md) · **Türkçe** · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Azərbaycanca](README.az.md)
 
-Windows için yerel (native) **SFTP, FTP ve FTPS** istemcisi. Birden fazla sunucuyu aynı anda sekmelerde açar. Aktarım kuyruğu, uzak metin dosyaları için yerleşik düzenleyici ve otomatik klasör eşitleme içerir.
+Windows için yerel (native) **SFTP, FTP ve FTPS** istemcisi; **SSH terminali** de içerir. Birden fazla sunucuyu aynı anda sekmelerde açar. Aktarım kuyruğu, uzak metin dosyaları için yerleşik düzenleyici ve otomatik klasör eşitleme içerir.
 
 ![Ana pencere](docs/images/main-tr.png)
 
@@ -18,6 +18,7 @@ Sürüm **1.1** · Windows 10/11, Windows Server 2016 ve üstü · tek bir `.exe
   | FTP | 21 | Şifrelenmez: parola ve dosyalar ağda açık gider. |
   | FTPS, açık TLS (AUTH TLS) | 21 | Bağlantı düz başlar, sonra TLS'e geçer. |
   | FTPS, örtük TLS | 990 | Bağlantı baştan TLS'tir. |
+  | SSH (terminal) | 22 | Yalnızca bir konsol penceresinde kabuk; dosya aktarımı yok. Parola ya da OpenSSH özel anahtarı. |
 
 - **Çoklu oturum.** Her bağlantı kendi sekmesinde açılır. Her sekmenin kendi aktarım kuyruğu, eşitleme kuralları ve günlüğü vardır. Aynı sunucu birden fazla sekmede açılabilir.
 - **İki panelli dosya yöneticisi.** Solda bu bilgisayar, sağda sunucu bulunur. Yeniden adlandırma, silme, klasör oluşturma ve yol kopyalama yapılabilir. SFTP'de ayrıca `chmod` yapılabilir.
@@ -29,6 +30,7 @@ Sürüm **1.1** · Windows 10/11, Windows Server 2016 ve üstü · tek bir `.exe
   - Explorer'dan sürüklenen dosyalar yüklenir.
 - **Uzak dosya düzenleyici.** Sunucudaki her metin dosyası düzenlenip kaydedilebilir: `.php`, `.asp`, `.aspx`, `.py`, `.go`, `.txt`, `.json`, `.xml`, `.config` ve diğerleri. Kodlama ve satır sonları korunur. Ayrıntılar: [Uzak dosya düzenleyici](#uzak-dosya-düzenleyici).
 - **Otomatik klasör eşitleme.** Bu bilgisayardaki bir klasörde yapılan değişiklikler, sunucudaki bir klasöre anında gönderilir. Ayrıntılar: [Otomatik klasör eşitleme](#otomatik-klasör-eşitleme).
+- **SSH terminali.** Sunucuda bir konsol penceresinde kabuk açın: ayrı bir bağlantı olarak ya da bir SFTP bağlantısının **Terminal** düğmesiyle, aynı oturumu kullanarak. Ayrıntılar: [SSH terminali](#ssh-terminali).
 - **Otomatik yeniden bağlanma.** Bağlantı koparsa önce 2 sn sonra tekrar denenir; bekleme her seferinde ikiye katlanır ve en çok 1 dk olur. Yanlış parola ya da reddedilen anahtar durumunda yeniden denenmez.
 - **Sunucu doğrulaması.** SSH sunucu anahtarları ve güvenilmeyen FTPS sertifikaları ilk bağlantıda onaylatılır. Sonradan değişirlerse uyarı gösterilir ve varsayılan cevap "Hayır" olur.
 - **Korunan ayarlar.** Parolalar DPAPI ile şifrelenir. İsteğe bağlı ana parola, bağlantı listesinin tamamını şifreler. Güvenilen sunucu dosyalarındaki adlar özetlenerek (hash) saklanır. Ayrıntılar: [Güvenlik](#güvenlik).
@@ -42,6 +44,10 @@ Sürüm **1.1** · Windows 10/11, Windows Server 2016 ve üstü · tek bir `.exe
 | ![Düzenleyici](docs/images/editor.png) | ![Eşitleme](docs/images/sync.png) |
 | **Bağlantı ayarları** | **Ana parola sorusu** |
 | ![Bağlantı](docs/images/connection.png) | ![Kilit](docs/images/unlock.png) |
+
+**SSH terminali**: bir SSH bağlantısının sekmesi ve terminal pencerelerinden biri
+
+![SSH terminali](docs/images/terminal.png)
 
 Ana pencere diğer dillerde: [English](docs/images/main-en.png) · [Deutsch](docs/images/main-de.png) · [Русский](docs/images/main-ru.png) · [Azərbaycanca](docs/images/main-az.png)
 
@@ -63,6 +69,7 @@ Ana pencere diğer dillerde: [English](docs/images/main-en.png) · [Deutsch](doc
 | Del | Sil (aktarım listesinde: iptal) |
 | Ctrl+N | Yeni bağlantı |
 | Ctrl+W | Sekmeyi kapat |
+| Ctrl+T | Etkin bağlantıda terminal aç |
 
 ## Uzak dosya düzenleyici
 
@@ -100,6 +107,13 @@ Kural başladığında önce iki klasör karşılaştırılır ve sunucuda eksik
 - Başka bir programın açık tuttuğu dosyalar, serbest kalınca gönderilir.
 - Bilgisayardaki klasör boş görünürken sunucudaki dolu ise hiçbir şey silinmez. Bu, örneğin bağlantısı kopmuş bir ağ sürücüsü yüzünden sunucunun boşaltılmasını önler. Tam yansı, `/` ya da giriş klasörü hedef alınarak kurulamaz.
 
+## SSH terminali
+
+- **İki yolla açılır.** *SSH — terminal (komut satırı)* türündeki bir bağlantı, bağlanır bağlanmaz bir kabuk açar; dosya panelleri yoktur. Bir SFTP bağlantısında **Terminal** düğmesi (ya da *Bağlantı > Terminal aç*, Ctrl+T) aynı SSH bağlantısı üzerinden, yeniden oturum açmadan bir kabuk açar. Bir bağlantıda birden fazla terminal açılabilir.
+- **Kendi konsol penceresi.** Her terminal, sanal terminal (VT) kipinde çalışan bir Windows konsol penceresidir. Renkler, UTF-8 metin, Ctrl+C, ok tuşları ve `nano`, `vim`, `htop` gibi tam ekran programlar çalışır; pencerenin boyutu değiştikçe sunucuya bildirilir. Kopyalama ve yapıştırma her konsol penceresindeki gibidir.
+- **Kabuk sona erdiğinde** pencere nedenini yazar: `exit`, çıkış kodu ya da kopan bağlantı. Enter yeni bir kabuk açar, Esc pencereyi kapatır. Bağlantı koptuğunda program yeniden bağlanır ve aynı pencerede yeni bir kabuk açar.
+- **Kapatma.** Terminal penceresini kapatmak kabuğu da sonlandırır. Sekme kapatılınca, sorulduktan sonra o sekmenin terminal pencereleri de kapanır. SSH bağlantısının sekmesi terminalleri listeler; birine çift tıklamak penceresini öne getirir.
+
 ## Güvenlik
 
 Ayarlar `%APPDATA%\netio.winSftpClient` klasöründe tutulur (*Ayarlar > Ayar klasörünü aç*). Önceki sürümlerin ayarları (`%APPDATA%\winSftpClient`) ilk açılışta buraya kopyalanır.
@@ -112,6 +126,8 @@ Ayarlar `%APPDATA%\netio.winSftpClient` klasöründe tutulur (*Ayarlar > Ayar kl
 | Güvenilen SSH anahtarları ve FTPS sertifikaları (`known_hosts`, `known_certs`) | Sunucu adları, OpenSSH'teki `HashKnownHosts` gibi **özetlenerek (hash)** saklanır. |
 
 *Ayarlar > Kayıtlı parolaları sil* tüm kayıtlı parolaları tek adımda kaldırır. *Yardım > Güvenlik ve gizlilik* mevcut durumu özetler.
+
+Terminal pencereleri programla adsız borular (anonymous pipe) üzerinden konuşur; ağ portu ya da adlandırılmış boru (named pipe) açmaz.
 
 Kalan riskler:
 
@@ -163,8 +179,9 @@ go test ./...
 ```text
 cmd/netio.winSftpClient/   giriş noktası, Windows kaynakları (manifest, simge, sürüm)
 internal/ui/               masaüstü arayüzü (lxn/walk, yerel Win32)
-internal/remote/           SFTP / FTP / FTPS dosya sistemleri, anahtar ve sertifika doğrulama
+internal/remote/           SFTP / FTP / FTPS dosya sistemleri, SSH kabuğu, anahtar ve sertifika doğrulama
 internal/transfer/         aktarım işleri ve kuyruk
+internal/termwin/          SSH terminal penceresi (VT kipinde konsol; programa borularla bağlı)
 internal/syncer/           otomatik klasör eşitleme (ReadDirectoryChangesW)
 internal/textenc/          düzenleyici için kodlama ve satır sonu işleme
 internal/config/           kayıtlı bağlantılar, DPAPI, ana parola, ayarlar

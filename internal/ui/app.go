@@ -102,6 +102,7 @@ func Run() int {
 					Action{Text: T("Seçili bağlantıyı ç&oğalt..."), OnTriggered: a.duplicateSelectedProfile},
 					Action{Text: T("Seçili bağlantıyı s&il"), OnTriggered: a.deleteSelectedProfile},
 					Separator{},
+					Action{Text: T("&Terminal aç"), Shortcut: Shortcut{Modifiers: walk.ModControl, Key: walk.KeyT}, OnTriggered: a.openTerminal},
 					Action{Text: T("Sekmeyi &kapat"), Shortcut: Shortcut{Modifiers: walk.ModControl, Key: walk.KeyW}, OnTriggered: a.closeCurrentSession},
 					Separator{},
 					Action{Text: T("Çı&kış"), OnTriggered: func() { a.mw.Close() }},
@@ -292,7 +293,7 @@ func (a *App) welcomeChildren() []Widget {
 		VSpacer{},
 		Label{Text: appinfo.Name, Font: fontBig, TextColor: colText, Alignment: AlignHCenterVCenter},
 		Label{Text: Tf("sürüm %s", appinfo.ShortVersion()), TextColor: colSubtle, Alignment: AlignHCenterVCenter},
-		Label{Text: "SFTP · FTP · FTPS   —   " + T("çoklu oturum, aktarım kuyruğu ve otomatik klasör eşitleme"),
+		Label{Text: "SFTP · FTP · FTPS · SSH   —   " + T("çoklu oturum, aktarım kuyruğu ve otomatik klasör eşitleme"),
 			TextColor: colSubtle, Alignment: AlignHCenterVCenter},
 		VSpacer{Size: 10},
 		center(PushButton{AssignTo: &a.welcomePB, Text: "  " + T("Yeni bağlantı...") + "  ", MinSize: Size{Width: 180, Height: 34}, OnClicked: a.newProfile}),
@@ -533,6 +534,15 @@ func (a *App) currentSession() *Session {
 	return nil
 }
 
+// openTerminal opens a terminal window on the active session.
+func (a *App) openTerminal() {
+	if s := a.currentSession(); s != nil {
+		s.openTerminal()
+	} else {
+		msgBox(a.mw, T("Terminal"), T("Terminal açmak için önce bir SFTP veya SSH bağlantısı açın."), walk.MsgBoxIconInformation)
+	}
+}
+
 func (a *App) closeCurrentSession() {
 	if s := a.currentSession(); s != nil {
 		a.closeSession(s)
@@ -546,6 +556,9 @@ func (a *App) closeSession(s *Session) {
 	}
 	if n := s.runningSyncs(); n > 0 {
 		warn = append(warn, Tf("%d otomatik eşitleme duracak.", n))
+	}
+	if n := s.runningTerminals(); n > 0 {
+		warn = append(warn, Tf("%d terminal penceresi kapanacak.", n))
 	}
 	if eds := a.dirtyEditors(s); len(eds) > 0 {
 		warn = append(warn, Tf("%d düzenleyici penceresinde kaydedilmemiş değişiklik var; kaybolacak.", len(eds)))
@@ -587,10 +600,11 @@ func (a *App) sessionSyncing(id string) *Session {
 }
 
 func (a *App) onClosing(canceled *bool, reason walk.CloseReason) {
-	active, syncing := 0, 0
+	active, syncing, terms := 0, 0, 0
 	for _, s := range a.sessions {
 		active += s.runningJobs()
 		syncing += s.runningSyncs()
+		terms += s.runningTerminals()
 	}
 	var warn []string
 	if active > 0 {
@@ -598,6 +612,9 @@ func (a *App) onClosing(canceled *bool, reason walk.CloseReason) {
 	}
 	if syncing > 0 {
 		warn = append(warn, Tf("%d otomatik eşitleme duracak; program kapalıyken yapılan değişiklikler bir sonraki açılışta gönderilir.", syncing))
+	}
+	if terms > 0 {
+		warn = append(warn, Tf("%d terminal penceresi kapanacak.", terms))
 	}
 	if eds := a.dirtyEditors(nil); len(eds) > 0 {
 		warn = append(warn, Tf("%d düzenleyici penceresinde kaydedilmemiş değişiklik var; kaybolacak.", len(eds)))
@@ -621,6 +638,10 @@ func (a *App) dropFiles(files []string) {
 		msgBox(a.mw, appTitle, T("Dosya yüklemek için önce bir bağlantı açın."), walk.MsgBoxIconInformation)
 		return
 	}
+	if s.isTerminal() {
+		msgBox(a.mw, appTitle, T("Bu bir SSH (terminal) bağlantısı; dosya yüklemek için SFTP bağlantısı kullanın."), walk.MsgBoxIconInformation)
+		return
+	}
 	s.uploadPaths(files)
 }
 
@@ -634,7 +655,7 @@ func (a *App) about() {
 	dir, _ := appinfo.DataDir()
 	msgBox(a.mw, T("Hakkında"),
 		appinfo.Name+"  —  "+Tf("sürüm %s", appinfo.Version)+"\n"+appinfo.Website+"\n\n"+
-			T("Çoklu oturum destekli SFTP / FTP / FTPS istemcisi: aktarım kuyruğu, uzak dosya düzenleme ve otomatik klasör eşitleme.")+"\n\n"+
+			T("Çoklu oturum destekli SFTP / FTP / FTPS istemcisi ve SSH terminali: aktarım kuyruğu, uzak dosya düzenleme ve otomatik klasör eşitleme.")+"\n\n"+
 			T("Kayıtlı bağlantılar, bilinen sunucu anahtarları ve sertifikalar:")+"\n"+dir+"\n\n"+
 			T("Komut satırı kullanımı (eski sürümle uyumlu):")+"\n"+cli.Usage+"\n\n"+
 			"Copyright (c) 2026 Alptekin Sünnetci — https://alptekin.sunnetci.net",
@@ -684,6 +705,7 @@ func (ps *profileStyler) init() {
 		remote.ProtoFTPS:         colGreen,
 		remote.ProtoFTPSImplicit: colGreen,
 		remote.ProtoFTP:          colOrange,
+		remote.ProtoSSH:          walk.RGB(84, 94, 110),
 	} {
 		ps.badgeBrushes[proto], _ = walk.NewSolidColorBrush(c)
 	}
@@ -736,7 +758,7 @@ func (ps *profileStyler) StyleItem(style *walk.ListItemStyle) {
 	}
 
 	proto := remote.NormalizeProtocol(p.Protocol)
-	label := map[string]string{remote.ProtoSFTP: "SFTP", remote.ProtoFTP: "FTP", remote.ProtoFTPS: "FTPS", remote.ProtoFTPSImplicit: "FTPS"}[proto]
+	label := map[string]string{remote.ProtoSFTP: "SFTP", remote.ProtoFTP: "FTP", remote.ProtoFTPS: "FTPS", remote.ProtoFTPSImplicit: "FTPS", remote.ProtoSSH: "SSH"}[proto]
 	badgeW := px(40)
 	badge := walk.Rectangle{X: b.X + b.Width - badgeW - px(8), Y: b.Y + px(9), Width: badgeW, Height: px(16)}
 	if brush := ps.badgeBrushes[proto]; brush != nil {
